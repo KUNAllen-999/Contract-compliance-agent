@@ -1,0 +1,74 @@
+# ---------- 环境与机密（勿提交） ----------
+.env
+.streamlit/secrets.toml
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+.eggs/
+
+# ---------- 虚拟环境 ----------
+.venv/
+venv/
+env/
+ENV/
+
+# ---------- 专案执行产生的档案（可重建） ----------
+# BM25 语料（rag_ingest / Streamlit 灌入时写入）
+bm25_corpus.json
+# 来源注册表（灌入时更新）
+sources_registry.json
+# 知识库同步任务纪录（runtime 产生）
+data/knowledge_base/jobs.jsonl
+# Eval 运行记录（EVAL_LOG_ENABLED=1 时写入）
+eval_runs.jsonl
+# Eval 批次结果（run_eval.py 输出）
+eval/runs/
+
+# ---------- 测试 / 检查 ----------
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ---------- Claude Code ----------
+.claude/
+
+# ---------- IDE / 编辑器 ----------
+.cursor/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ---------- 作业系统 ----------
+.DS_Store
+Thumbs.db
+
+# ---------- 前端环境设定（含 IP，不入版控） ----------
+web/.env.frontend
+web/.env.admin
+
+# ---------- 专案文件 ----------
+# 预设忽略 docs 下其他临时文件，但保留已纳入版本控管的正式文件
+docs/*
+!docs/README.md
+!docs/DGX_网站使用与运维手册_v1.2.md
+uploads/
+
+# 内部临时笔记（本机保留，不入版控）
+/进度.md
+/STREAMLIT至Vue前端改版说明.md
+
+# 根目录孤儿 lockfile（无对应 package.json，勿提交）
+/package-lock.json

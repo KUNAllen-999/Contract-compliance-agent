@@ -1,0 +1,22 @@
+[
+  {"id": "1", "question": "知识库里有哪些文件？", "expected_tool": "list_sources"},
+  {"id": "2", "question": "目前这个对话灌入了什么合约或文件来源？", "expected_tool": "list_sources"},
+  {"id": "3", "question": "请审阅这份合约的风险条款", "expected_tool": "contract_risk_agent"},
+  {"id": "4", "question": "这份采购契约里有哪些对我方不利的条款？", "expected_tool": "contract_risk_agent"},
+  {"id": "5", "question": "合约中的付款条件与智财权归属有没有风险？", "expected_tool": "contract_risk_agent"},
+  {"id": "6", "question": "帮我看这份合约，标出高风险条款并给修改建议", "expected_tool": "contract_risk_agent"},
+  {"id": "7", "question": "这份契约的违约金、解约条款与责任限制有没有问题？", "expected_tool": "contract_risk_agent"},
+  {"id": "8", "question": "请审阅这份 NDA 的保密义务与竞业禁止条款", "expected_tool": "contract_risk_agent"},
+  {"id": "9", "question": "帮我做合约风险评估并查相关法条", "expected_tool": "contract_risk_with_law_search"},
+  {"id": "10", "question": "审阅合约且结合法条查询，产出风险与法条重点", "expected_tool": "contract_risk_with_law_search"},
+  {"id": "11", "question": "合约风险评估并查相关法条，产出修改建议与法条出处", "expected_tool": "contract_risk_with_law_search"},
+  {"id": "12", "question": "这份标案契约请做风险分析并查政府采购法相关规定", "expected_tool": "contract_risk_with_law_search"},
+  {"id": "13", "question": "请查司法院法学资料检索系统中政府采购法第99条", "expected_tool": "tw_law_web_search"},
+  {"id": "14", "question": "去搜寻司法院 judicial.gov.tw 民法第 184 条", "expected_tool": "tw_law_web_search"},
+  {"id": "15", "question": "台湾民法关于定型化契约的规定有哪些？", "expected_tool": "tw_law_web_search"},
+  {"id": "16", "question": "政府采购法对履约保证金的规定", "expected_tool": "tw_law_web_search"},
+  {"id": "17", "question": "民法违约金过高酌减的条文内容", "expected_tool": "tw_law_web_search"},
+  {"id": "18", "question": "这份契约的违约金与解约条款合理吗？请依知识库回答", "expected_tool": "rag_search"},
+  {"id": "19", "question": "根据已上传的合约，保固期与维修责任怎么约定？", "expected_tool": "rag_search"},
+  {"id": "20", "question": "知识库里这份合约有提到管辖法院吗？", "expected_tool": "rag_search"}
+]

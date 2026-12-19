@@ -1,0 +1,974 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+
+import { ApiError } from "@/api/client";
+import {
+  getAdminDockerContainers,
+  getAdminHealth,
+  getAdminOllamaModels,
+  getAdminServices,
+  postAdminRestartServices,
+  type AdminDockerContainer,
+  type AdminOllamaModel,
+  type AdminServiceStatus,
+} from "@/api/admin";
+import {
+  getEvalBatchDetail,
+  getEvalConfig,
+  getEvalRuns,
+  listEvalBatchRuns,
+} from "@/api/eval";
+import { postIngestUpload } from "@/api/ingest";
+import { getSources } from "@/api/sources";
+import ApiErrorBlock from "@/components/ui/ApiErrorBlock.vue";
+import EmptyState from "@/components/common/EmptyState.vue";
+import { pushToast } from "@/state/toast";
+import type {
+  EvalBatchDetailResponse,
+  EvalRunEntry,
+  HealthResponse,
+  IngestUploadResponse,
+} from "@/types/api";
+import { parseSourceRow } from "@/utils/sourceEntry";
+
+type SourceRow = { source: string; chunk_count: number; chat_id: string | null };
+
+const fileInput = ref<HTMLInputElement | null>(null);
+const uploadChatId = ref("");
+const sourceFilterChatId = ref("");
+const uploading = ref(false);
+
+const health = ref<HealthResponse | null>(null);
+const serviceRows = ref<AdminServiceStatus[]>([]);
+const modelRows = ref<AdminOllamaModel[]>([]);
+const dockerRows = ref<AdminDockerContainer[]>([]);
+const sourceRows = ref<SourceRow[]>([]);
+const uploadResult = ref<IngestUploadResponse | null>(null);
+
+const loadingInfra = ref(false);
+const loadingServices = ref(false);
+const loadingModels = ref(false);
+const loadingDocker = ref(false);
+const restarting = ref(false);
+const restartTarget = ref("");
+const dockerEngineAvailable = ref<boolean | null>(null);
+
+const loadingSources = ref(false);
+const sourcesError = ref<unknown>(null);
+const uploadError = ref<unknown>(null);
+
+const onlineLimit = ref(120);
+const evalLogEnabled = ref<boolean | null>(null);
+const onlineRuns = ref<EvalRunEntry[]>([]);
+const batchRunIds = ref<string[]>([]);
+const selectedRunId = ref("");
+const batchDetail = ref<EvalBatchDetailResponse | null>(null);
+
+const loadingConfig = ref(false);
+const loadingRuns = ref(false);
+const loadingBatch = ref(false);
+const loadingDetail = ref(false);
+
+const healthError = ref<unknown>(null);
+const servicesError = ref<unknown>(null);
+const modelsError = ref<unknown>(null);
+const dockerError = ref<unknown>(null);
+const restartError = ref<unknown>(null);
+const configError = ref<unknown>(null);
+const onlineError = ref<unknown>(null);
+const batchError = ref<unknown>(null);
+const detailError = ref<unknown>(null);
+
+const RESTARTABLE_SERVICES: readonly string[] = [
+  "contract-agent-api.service",
+  "contract-agent-web-frontend.service",
+  "contract-agent-web-admin.service",
+  "ollama.service",
+];
+
+function asList<T>(value: T[] | undefined | null): T[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function trimOrNull(value: string): string | null {
+  const v = value.trim();
+  return v ? v : null;
+}
+
+function shortText(value: string | undefined, max = 90): string {
+  const text = (value || "").trim();
+  if (!text) {
+    return "-";
+  }
+  return text.length <= max ? text : `${text.slice(0, max)}...`;
+}
+
+function toPrettyJson(value: unknown): string {
+  return JSON.stringify(value, null, 2);
+}
+
+function notifyApiError(prefix: string, err: unknown): void {
+  if (err instanceof ApiError) {
+    pushToast({
+      variant: "error",
+      code: err.code,
+      message: `${prefix}：${err.message}`,
+      details: err.details,
+    });
+    return;
+  }
+  pushToast({
+    variant: "error",
+    message: `${prefix}：${err instanceof Error ? err.message : String(err)}`,
+  });
+}
+
+async function loadHealth() {
+  healthError.value = null;
+  try {
+    health.value = await getAdminHealth({ showLoading: false });
+  } catch (err) {
+    health.value = null;
+    healthError.value = err;
+    notifyApiError("读取健康检查失败", err);
+  }
+}
+
+async function loadServices() {
+  loadingServices.value = true;
+  servicesError.value = null;
+  try {
+    const res = await getAdminServices({ showLoading: true });
+    serviceRows.value = asList(res.services);
+  } catch (err) {
+    serviceRows.value = [];
+    servicesError.value = err;
+    notifyApiError("读取服务状态失败", err);
+  } finally {
+    loadingServices.value = false;
+  }
+}
+
+async function loadOllamaModels() {
+  loadingModels.value = true;
+  modelsError.value = null;
+  try {
+    const res = await getAdminOllamaModels({ showLoading: true });
+    modelRows.value = asList(res.models);
+    if (res.error) {
+      throw new Error(res.error);
+    }
+  } catch (err) {
+    modelRows.value = [];
+    modelsError.value = err;
+    notifyApiError("读取 Ollama 模型失败", err);
+  } finally {
+    loadingModels.value = false;
+  }
+}
+
+async function loadDockerContainers() {
+  loadingDocker.value = true;
+  dockerError.value = null;
+  try {
+    const res = await getAdminDockerContainers({ showLoading: true });
+    dockerEngineAvailable.value = res.engine_available;
+    dockerRows.value = asList(res.containers);
+    if (res.error) {
+      throw new Error(res.error);
+    }
+  } catch (err) {
+    dockerRows.value = [];
+    dockerEngineAvailable.value = false;
+    dockerError.value = err;
+    notifyApiError("读取 Docker 容器失败", err);
+  } finally {
+    loadingDocker.value = false;
+  }
+}
+
+async function refreshInfrastructure() {
+  loadingInfra.value = true;
+  await Promise.all([loadHealth(), loadServices(), loadOllamaModels(), loadDockerContainers()]);
+  loadingInfra.value = false;
+}
+
+async function restartServices(target: string[]) {
+  restarting.value = true;
+  restartError.value = null;
+  restartTarget.value = target.join(", ");
+  try {
+    const res = await postAdminRestartServices(target, { showLoading: true });
+    serviceRows.value = asList(res.services);
+    if (res.failed_services.length) {
+      throw new Error(`重启失败：${res.failed_services.join(", ")}`);
+    }
+    pushToast({
+      variant: "info",
+      message: `已重启：${res.restarted_services.join(", ") || "无"}`,
+    });
+  } catch (err) {
+    restartError.value = err;
+    notifyApiError("重启服务失败", err);
+  } finally {
+    restarting.value = false;
+    restartTarget.value = "";
+    await loadServices();
+  }
+}
+
+async function loadSources() {
+  loadingSources.value = true;
+  sourcesError.value = null;
+  try {
+    const cid = trimOrNull(sourceFilterChatId.value);
+    const res = await getSources(cid, { showLoading: true });
+    sourceRows.value = asList(res.entries).map((row) =>
+      parseSourceRow(row as Record<string, unknown>),
+    );
+  } catch (err) {
+    sourceRows.value = [];
+    sourcesError.value = err;
+    notifyApiError("读取知识来源失败", err);
+  } finally {
+    loadingSources.value = false;
+  }
+}
+
+async function submitUpload() {
+  const input = fileInput.value;
+  const files = input?.files;
+  if (!files?.length || uploading.value) {
+    return;
+  }
+
+  uploading.value = true;
+  uploadError.value = null;
+  uploadResult.value = null;
+  try {
+    const list = Array.from(files);
+    uploadResult.value = await postIngestUpload(list, trimOrNull(uploadChatId.value), {
+      showLoading: true,
+    });
+    if (input) {
+      input.value = "";
+    }
+    await loadSources();
+    pushToast({ variant: "info", message: "档案上传与 ingest 已完成。" });
+  } catch (err) {
+    uploadError.value = err;
+    notifyApiError("上传 / ingest 失败", err);
+  } finally {
+    uploading.value = false;
+  }
+}
+
+async function loadConfig() {
+  loadingConfig.value = true;
+  configError.value = null;
+  try {
+    const res = await getEvalConfig({ showLoading: false });
+    evalLogEnabled.value = res.eval_log_enabled;
+  } catch (err) {
+    evalLogEnabled.value = null;
+    configError.value = err;
+    notifyApiError("读取 EVAL 设定失败", err);
+  } finally {
+    loadingConfig.value = false;
+  }
+}
+
+async function loadOnlineRuns() {
+  loadingRuns.value = true;
+  onlineError.value = null;
+  try {
+    const res = await getEvalRuns(onlineLimit.value, { showLoading: true });
+    evalLogEnabled.value = res.eval_log_enabled;
+    onlineRuns.value = asList(res.entries);
+  } catch (err) {
+    onlineRuns.value = [];
+    onlineError.value = err;
+    notifyApiError("读取线上 EVAL 纪录失败", err);
+  } finally {
+    loadingRuns.value = false;
+  }
+}
+
+async function loadBatchRuns() {
+  loadingBatch.value = true;
+  batchError.value = null;
+  try {
+    const res = await listEvalBatchRuns({ showLoading: true });
+    batchRunIds.value = asList(res.run_ids);
+    if (!batchRunIds.value.length) {
+      selectedRunId.value = "";
+      batchDetail.value = null;
+      return;
+    }
+    if (!batchRunIds.value.includes(selectedRunId.value)) {
+      selectedRunId.value = batchRunIds.value[0] || "";
+    }
+  } catch (err) {
+    batchRunIds.value = [];
+    selectedRunId.value = "";
+    batchDetail.value = null;
+    batchError.value = err;
+    notifyApiError("读取批次 run 清单失败", err);
+  } finally {
+    loadingBatch.value = false;
+  }
+}
+
+async function loadBatchDetail(runId: string) {
+  if (!runId) {
+    batchDetail.value = null;
+    return;
+  }
+  loadingDetail.value = true;
+  detailError.value = null;
+  try {
+    batchDetail.value = await getEvalBatchDetail(runId, { showLoading: true });
+  } catch (err) {
+    batchDetail.value = null;
+    detailError.value = err;
+    notifyApiError("读取批次 run 详细资料失败", err);
+  } finally {
+    loadingDetail.value = false;
+  }
+}
+
+async function refreshEvalAll() {
+  await Promise.all([loadConfig(), loadOnlineRuns(), loadBatchRuns()]);
+}
+
+const metricsText = computed(() => {
+  if (!batchDetail.value?.metrics) {
+    return "目前没有 metrics 资料。";
+  }
+  return toPrettyJson(batchDetail.value.metrics);
+});
+
+const resultCount = computed(() => asList(batchDetail.value?.results).length);
+
+const previewResultsText = computed(() => {
+  const rows = asList(batchDetail.value?.results).slice(0, 20);
+  if (!rows.length) {
+    return "目前没有结果资料。";
+  }
+  return rows.map((row) => toPrettyJson(row)).join("\n\n");
+});
+
+const healthOk = computed<boolean | null>(() => {
+  if (health.value) {
+    return String(health.value.status).toLowerCase() === "ok";
+  }
+  if (healthError.value) {
+    return false;
+  }
+  return null;
+});
+
+const healthStatusLabel = computed(() => {
+  if (healthOk.value == null) {
+    return "检查中";
+  }
+  return healthOk.value ? "正常" : "异常";
+});
+
+const healthStatusHint = computed(() => {
+  if (health.value) {
+    return `health=${health.value.status}`;
+  }
+  if (healthError.value) {
+    return "无法读取 /health，请确认 API 服务状态";
+  }
+  return "尚未取得健康检查资料";
+});
+
+function statusLightClass(ok: boolean | null): string {
+  if (ok == null) {
+    return "status-light--neutral";
+  }
+  return ok ? "status-light--green" : "status-light--red";
+}
+
+watch(selectedRunId, (runId) => {
+  void loadBatchDetail(runId);
+});
+
+void Promise.all([refreshInfrastructure(), loadSources(), refreshEvalAll()]);
+</script>
+
+<template>
+  <div class="page">
+    <header class="ds-page-head">
+      <h1 class="ds-page-title">管理后台（v1.0.0）</h1>
+      <p class="ds-page-desc">
+        集中查看健康检查、服务状态、Ollama 模型、知识来源、上传 ingest 与 EVAL。
+      </p>
+    </header>
+
+    <section class="ds-card card">
+      <div class="toolbar">
+        <div class="toolbar-actions">
+          <button
+            type="button"
+            class="ds-btn ds-btn--secondary"
+            :disabled="loadingInfra"
+            @click="void refreshInfrastructure()"
+          >
+            {{ loadingInfra ? "更新中..." : "重新整理基础状态" }}
+          </button>
+          <button
+            type="button"
+            class="ds-btn ds-btn--secondary"
+            :disabled="restarting"
+            @click="void restartServices([])"
+          >
+            {{ restarting && !restartTarget ? "重启中..." : "重启 API + 前端" }}
+          </button>
+        </div>
+      </div>
+      <p v-if="restarting" class="hint">重启目标：{{ restartTarget || "预设服务组" }}</p>
+      <ApiErrorBlock v-if="restartError" :error="restartError" title="重启失败" />
+    </section>
+
+    <section class="ds-card card">
+      <div class="section-head">
+        <h2 class="section-title">健康检查</h2>
+      </div>
+      <ApiErrorBlock v-if="healthError" :error="healthError" title="健康检查读取失败" />
+      <div class="stat-grid">
+        <div class="stat-item">
+          <span class="k">状态</span>
+          <strong class="v status-with-light">
+            <span class="status-light" :class="statusLightClass(healthOk)" />
+            <span>{{ healthStatusLabel }}</span>
+          </strong>
+          <p class="hint">{{ healthStatusHint }}</p>
+        </div>
+        <div class="stat-item">
+          <span class="k">服务</span>
+          <strong class="v">{{ health?.service || "-" }}</strong>
+        </div>
+        <div class="stat-item">
+          <span class="k">版本</span>
+          <strong class="v">{{ health?.version || "-" }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="ds-card card">
+      <div class="section-head">
+        <h2 class="section-title">服务状态与重启</h2>
+        <button
+          type="button"
+          class="ds-btn ds-btn--secondary"
+          :disabled="loadingServices"
+          @click="void loadServices()"
+        >
+          {{ loadingServices ? "读取中..." : "重新整理服务状态" }}
+        </button>
+      </div>
+      <ApiErrorBlock v-if="servicesError" :error="servicesError" title="服务状态查询失败" />
+      <table v-else class="table">
+        <thead>
+          <tr>
+            <th>服务名称</th>
+            <th>主状态</th>
+            <th>子状态</th>
+            <th>启用状态</th>
+            <th>描述 / 错误</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in serviceRows" :key="row.name">
+            <td class="mono">{{ row.name }}</td>
+            <td>{{ row.active_state }}</td>
+            <td>{{ row.sub_state }}</td>
+            <td>{{ row.unit_file_state }}</td>
+            <td>{{ shortText(row.description || row.error || "", 80) }}</td>
+            <td>
+              <button
+                type="button"
+                class="ds-btn ds-btn--secondary"
+                :disabled="restarting || !RESTARTABLE_SERVICES.includes(row.name)"
+                @click="void restartServices([row.name])"
+              >
+                {{ RESTARTABLE_SERVICES.includes(row.name) ? "重启" : "仅监控" }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="ds-card card">
+      <div class="section-head">
+        <h2 class="section-title">Ollama 模型</h2>
+        <button
+          type="button"
+          class="ds-btn ds-btn--secondary"
+          :disabled="loadingModels"
+          @click="void loadOllamaModels()"
+        >
+          {{ loadingModels ? "读取中..." : "重新整理模型列表" }}
+        </button>
+      </div>
+      <ApiErrorBlock v-if="modelsError" :error="modelsError" title="Ollama 查询失败" />
+      <EmptyState
+        v-else-if="modelRows.length === 0"
+        title="目前没有模型"
+        description="Ollama 尚未下载任何模型，或服务未启动。"
+      />
+      <table v-else class="table">
+        <thead>
+          <tr>
+            <th>名称</th>
+            <th>ID</th>
+            <th>大小</th>
+            <th>更新时间</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in modelRows" :key="row.name">
+            <td>{{ row.name }}</td>
+            <td class="mono">{{ row.model_id }}</td>
+            <td>{{ row.size }}</td>
+            <td>{{ row.modified }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="ds-card card">
+      <div class="section-head">
+        <h2 class="section-title">Docker 容器</h2>
+        <button
+          type="button"
+          class="ds-btn ds-btn--secondary"
+          :disabled="loadingDocker"
+          @click="void loadDockerContainers()"
+        >
+          {{ loadingDocker ? "读取中..." : "重新整理容器状态" }}
+        </button>
+      </div>
+      <p class="hint">
+        Docker 引擎：
+        <strong>{{ dockerEngineAvailable == null ? "未知" : dockerEngineAvailable ? "可用" : "不可用" }}</strong>
+      </p>
+      <ApiErrorBlock v-if="dockerError" :error="dockerError" title="Docker 查询失败" />
+      <EmptyState
+        v-else-if="dockerRows.length === 0"
+        title="无容器执行中"
+        description="目前 Docker 中没有任何相关容器。"
+      />
+      <table v-else class="table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>名称</th>
+            <th>映像档</th>
+            <th>状态</th>
+            <th>执行阶段</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in dockerRows" :key="row.container_id">
+            <td class="mono">{{ row.container_id }}</td>
+            <td>{{ row.name }}</td>
+            <td>{{ row.image }}</td>
+            <td>{{ row.status }}</td>
+            <td>{{ row.state }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="ds-card card">
+      <div class="section-head">
+        <h2 class="section-title">知识来源</h2>
+        <div class="section-actions">
+          <input
+            v-model="sourceFilterChatId"
+            type="text"
+            class="ds-select text-input"
+            placeholder="可选填 chat_id"
+          >
+          <button
+            type="button"
+            class="ds-btn ds-btn--secondary"
+            :disabled="loadingSources"
+            @click="void loadSources()"
+          >
+            {{ loadingSources ? "读取中..." : "重新整理来源列表" }}
+          </button>
+        </div>
+      </div>
+      <ApiErrorBlock v-if="sourcesError" :error="sourcesError" title="知识来源查询失败" />
+      <EmptyState
+        v-else-if="sourceRows.length === 0"
+        title="空空如也"
+        description="尚未建立任何知识来源资料。"
+      />
+      <table v-else class="table">
+        <thead>
+          <tr>
+            <th>来源档案</th>
+            <th>切片数量</th>
+            <th>chat_id</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, idx) in sourceRows" :key="`${row.source}-${idx}`">
+            <td class="break">{{ row.source }}</td>
+            <td>{{ row.chunk_count }}</td>
+            <td class="mono">{{ row.chat_id || "-" }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="ds-card card">
+      <div class="section-head">
+        <h2 class="section-title">上传 / Ingest</h2>
+      </div>
+      <form class="upload-form" @submit.prevent="void submitUpload()">
+        <input
+          ref="fileInput"
+          type="file"
+          class="file-input"
+          multiple
+          accept=".txt,.md,.pdf,.docx"
+          :disabled="uploading"
+        >
+        <input
+          v-model="uploadChatId"
+          type="text"
+          class="ds-select text-input"
+          placeholder="可选填 chat_id"
+          :disabled="uploading"
+        >
+        <button type="submit" class="ds-btn ds-btn--primary" :disabled="uploading">
+          {{ uploading ? "上传中..." : "上传并写入知识库" }}
+        </button>
+      </form>
+      <ApiErrorBlock v-if="uploadError" :error="uploadError" title="上传 / ingest 失败" />
+      <div v-if="uploadResult" class="result-box">
+        <p>已写入切片数：<strong>{{ uploadResult.chunks_ingested }}</strong></p>
+        <p>已更新来源数：<strong>{{ uploadResult.sources_updated?.length ?? 0 }}</strong></p>
+      </div>
+    </section>
+
+    <section class="ds-card card">
+      <div class="section-head">
+        <h2 class="section-title">EVAL</h2>
+        <button
+          type="button"
+          class="ds-btn ds-btn--secondary"
+          :disabled="loadingConfig || loadingRuns || loadingBatch"
+          @click="void refreshEvalAll()"
+        >
+          重新整理 EVAL
+        </button>
+      </div>
+
+      <p class="hint">
+        EVAL_LOG：
+        <strong>{{ evalLogEnabled == null ? "未知" : evalLogEnabled ? "启用" : "停用" }}</strong>
+      </p>
+      <ApiErrorBlock v-if="configError" :error="configError" title="EVAL 设定读取失败" />
+
+      <div class="section-head">
+        <h3 class="sub-title">线上纪录</h3>
+        <div class="section-actions">
+          <select v-model.number="onlineLimit" class="ds-select">
+            <option :value="50">50</option>
+            <option :value="120">120</option>
+            <option :value="200">200</option>
+            <option :value="500">500</option>
+          </select>
+          <button
+            type="button"
+            class="ds-btn ds-btn--secondary"
+            :disabled="loadingRuns"
+            @click="void loadOnlineRuns()"
+          >
+            重新整理线上纪录
+          </button>
+        </div>
+      </div>
+      <ApiErrorBlock v-if="onlineError" :error="onlineError" title="线上纪录查询失败" />
+      <table v-else-if="onlineRuns.length" class="table">
+        <thead>
+          <tr>
+            <th>时间</th>
+            <th>工具</th>
+            <th>延迟</th>
+            <th>来源数</th>
+            <th>问题</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, idx) in onlineRuns" :key="`${row.timestamp || 'na'}-${idx}`">
+            <td class="mono">{{ row.timestamp || "-" }}</td>
+            <td>{{ row.tool_name }}</td>
+            <td>{{ row.latency_sec.toFixed(3) }}</td>
+            <td>{{ row.source_count }}</td>
+            <td>{{ shortText(row.question, 120) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <EmptyState
+        v-else
+        title="查无纪录"
+        description="目前没有任何线上 EVAL 纪录。"
+      />
+
+      <div class="section-head">
+        <h3 class="sub-title">批次执行</h3>
+        <div class="section-actions">
+          <button
+            type="button"
+            class="ds-btn ds-btn--secondary"
+            :disabled="loadingBatch"
+            @click="void loadBatchRuns()"
+          >
+            重新整理批次清单
+          </button>
+        </div>
+      </div>
+      <ApiErrorBlock v-if="batchError" :error="batchError" title="批次清单查询失败" />
+      <div v-else-if="batchRunIds.length" class="section-actions">
+        <select v-model="selectedRunId" class="ds-select run-select">
+          <option v-for="id in batchRunIds" :key="id" :value="id">
+            {{ id }}
+          </option>
+        </select>
+        <button
+          type="button"
+          class="ds-btn ds-btn--secondary"
+          :disabled="loadingDetail || !selectedRunId"
+          @click="void loadBatchDetail(selectedRunId)"
+        >
+          重新载入明细
+        </button>
+      </div>
+      <EmptyState
+        v-else
+        title="无批次执行"
+        description="目前没有任何批次执行纪录。"
+      />
+
+      <ApiErrorBlock v-if="detailError" :error="detailError" title="批次明细查询失败" />
+      <div v-else-if="batchDetail" class="result-box">
+        <p>run_id：<span class="mono">{{ batchDetail.run_id }}</span> ｜ 结果笔数：{{ resultCount }}</p>
+        <h4 class="mini-title">metrics.json</h4>
+        <pre class="json-block">{{ metricsText }}</pre>
+        <h4 class="mini-title">results（前 20 笔）</h4>
+        <pre class="json-block">{{ previewResultsText }}</pre>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.toolbar,
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.section-actions,
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.section-title,
+.sub-title,
+.mini-title {
+  margin: 0;
+  color: var(--color-text-primary);
+}
+
+.sub-title {
+  font-size: var(--text-body-size);
+}
+
+.mini-title {
+  font-size: var(--text-caption-size);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm-size);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-2);
+}
+
+.stat-item {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  background: var(--color-bg-muted);
+}
+
+.stat-item .k {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption-size);
+}
+
+.stat-item .v {
+  color: var(--color-text-primary);
+}
+
+.status-with-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-light {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.status-light--green {
+  background: #22c55e;
+  border-color: #16a34a;
+}
+
+.status-light--red {
+  background: #ef4444;
+  border-color: #dc2626;
+}
+
+.status-light--neutral {
+  background: #9ca3af;
+  border-color: #6b7280;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body-sm-size);
+}
+
+.table th,
+.table td {
+  border: 1px solid var(--color-border-subtle);
+  padding: var(--space-2);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  background: var(--color-bg-muted);
+  font-weight: 600;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption-size);
+  word-break: break-all;
+}
+
+.break {
+  word-break: break-word;
+}
+
+.empty {
+  color: var(--color-text-muted);
+  font-size: var(--text-body-sm-size);
+}
+
+.text-input {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2);
+}
+
+.run-select {
+  min-width: 320px;
+}
+
+.upload-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.file-input {
+  min-height: 36px;
+  color: var(--color-text-secondary);
+}
+
+.result-box {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--color-bg-muted);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.result-box p {
+  margin: 0;
+}
+
+.json-block {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-surface);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+  font-size: var(--text-caption-size);
+}
+
+@media (max-width: 880px) {
+  .stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .run-select {
+    min-width: 220px;
+  }
+
+  .table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+</style>

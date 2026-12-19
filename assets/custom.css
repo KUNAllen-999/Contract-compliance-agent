@@ -1,0 +1,286 @@
+/* ==========================================================================
+   合约／法遵审阅助理 — 自订样式
+   色票（请与 .streamlit/config.toml [theme] 同步）：
+   --ink #0F172A  --brand #1E3A8A  --primary #3B82F6
+   --bg #F8FAFC  --surface #F1F5F9  --border rgba(30,58,138,0.12)
+   --danger #B91C1C  --ok #15803D
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap");
+
+:root {
+    --app-ink: #0f172a;
+    --app-brand: #1e3a8a;
+    --app-primary: #3b82f6;
+    --app-bg: #f8fafc;
+    --app-surface: #f1f5f9;
+    --app-border: rgba(30, 58, 138, 0.12);
+    --app-muted: #64748b;
+    --app-danger: #b91c1c;
+    --app-danger-bg: #fef2f2;
+    --app-radius-lg: 16px;
+    --app-radius-md: 12px;
+    --app-radius-sm: 10px;
+}
+
+html,
+body,
+[data-testid="stAppViewContainer"] {
+    font-family: "Noto Sans SC", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   主内容区：背景与留白
+   -------------------------------------------------------------------------- */
+.block-container {
+    max-width: 960px;
+    padding-top: 1.25rem;
+    padding-bottom: 4rem;
+    background: var(--app-bg);
+}
+
+/* 标题：主色 */
+h1 {
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    margin-bottom: 0.35rem !important;
+    color: var(--app-brand) !important;
+    font-size: clamp(1.65rem, 2.5vw, 2rem);
+}
+
+h2,
+h3 {
+    color: var(--app-ink);
+}
+
+/* 主区一般内文可读性 */
+[data-testid="stAppViewContainer"] .main .stMarkdown {
+    line-height: 1.65;
+    font-size: 1rem;
+    color: var(--app-ink);
+}
+
+/* --------------------------------------------------------------------------
+   聊天讯息卡片：圆角、边框，无灰底以免盖住字样
+   -------------------------------------------------------------------------- */
+[data-testid="stChatMessage"] {
+    padding: 1rem 1.25rem;
+    border-radius: var(--app-radius-lg);
+    border: 1px solid var(--app-border);
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    margin-bottom: 0.85rem;
+}
+[data-testid="stChatMessage"] p {
+    margin-bottom: 0.55em;
+}
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] {
+    line-height: 1.7;
+}
+/* 讯息内多个折叠区：垂直节奏 */
+[data-testid="stChatMessage"] [data-testid="stExpander"] {
+    margin-top: 0.65rem;
+}
+[data-testid="stChatMessage"] .stCaption {
+    margin-top: 0.5rem;
+    color: var(--app-muted);
+}
+
+/* 使用者讯息靠右，按钮主色 #3B82F6 边框 */
+[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) {
+    margin-left: 2rem;
+    border-color: rgba(59, 130, 246, 0.35);
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+}
+
+/* --------------------------------------------------------------------------
+   侧栏：品牌、分区标题、区块标题与分隔
+   -------------------------------------------------------------------------- */
+.sidebar-brand {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--app-brand);
+    margin: 0 0 0.35rem 0;
+    opacity: 0.92;
+}
+.sidebar-section-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--app-muted);
+    margin: 1rem 0 0.4rem 0;
+}
+.sidebar-section-title:first-of-type {
+    margin-top: 0.15rem;
+}
+.sidebar-danger-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--app-danger);
+    margin: 0.75rem 0 0.35rem 0;
+}
+.sidebar-danger-hint {
+    font-size: 0.72rem;
+    color: var(--app-muted);
+    line-height: 1.45;
+    margin: 0 0 0.5rem 0;
+}
+.sidebar-danger-block {
+    border: 1px dashed rgba(185, 28, 28, 0.35);
+    border-radius: var(--app-radius-md);
+    background: var(--app-danger-bg);
+    padding: 0.65rem 0.75rem;
+    margin: 0.5rem 0 0.35rem 0;
+}
+.sidebar-danger-block .sidebar-danger-label {
+    margin-top: 0;
+}
+
+[data-testid="stSidebar"] .stMarkdown {
+    margin-bottom: 0.25rem;
+}
+[data-testid="stSidebar"] h2 {
+    font-size: 0.95rem !important;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #1E3A8A !important;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+}
+[data-testid="stSidebar"] hr {
+    margin: 1rem 0;
+    border: none;
+    border-top: 1px solid var(--app-border);
+}
+
+/* 按钮：圆角（主色由 config.toml primaryColor 控制） */
+[data-testid="stSidebar"] button {
+    border-radius: var(--app-radius-sm);
+    font-weight: 500;
+    min-height: 2.5rem;
+}
+
+/* 清空资料库：紧接在含 .sidebar-danger-block 区块之后的 secondary 按钮 */
+[data-testid="stSidebar"] *:has(.sidebar-danger-block) + * button[kind="secondary"],
+[data-testid="stSidebar"] *:has(.sidebar-danger-block) + * [data-testid="baseButton-secondary"] {
+    border: 1px solid rgba(185, 28, 28, 0.4) !important;
+    color: var(--app-danger) !important;
+    background: #ffffff !important;
+}
+[data-testid="stSidebar"] *:has(.sidebar-danger-block) + * button[kind="secondary"]:hover,
+[data-testid="stSidebar"] *:has(.sidebar-danger-block) + * [data-testid="baseButton-secondary"]:hover {
+    border-color: rgba(185, 28, 28, 0.6) !important;
+    background: #fee2e2 !important;
+}
+
+/* --------------------------------------------------------------------------
+   展开器：较柔和边框
+   -------------------------------------------------------------------------- */
+[data-testid="stExpander"] {
+    border-radius: var(--app-radius-md);
+    border: 1px solid var(--app-border);
+    overflow: hidden;
+    background: #ffffff;
+}
+[data-testid="stExpander"] summary {
+    font-weight: 600;
+    color: var(--app-brand);
+    padding: 0.65rem 0.85rem;
+}
+[data-testid="stExpander"] [data-testid="stMarkdownContainer"] {
+    padding: 0 0.85rem 0.85rem;
+}
+
+/* 输入框与滑杆在侧栏的视觉 */
+[data-testid="stSidebar"] .stSlider label,
+[data-testid="stSidebar"] .stCheckbox label {
+    font-size: 0.9rem;
+}
+
+/* 页尾：输入区与主内容分隔 */
+.stChatInput {
+    padding: 0.75rem 0 1rem;
+    border-top: 1px solid var(--app-border);
+    background: linear-gradient(180deg, rgba(248, 250, 252, 0) 0%, var(--app-bg) 28%);
+}
+[data-testid="stChatInput"] textarea {
+    border-radius: var(--app-radius-md) !important;
+    min-height: 2.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   标题下方副标：编辑感
+   -------------------------------------------------------------------------- */
+.app-tagline {
+    font-size: 0.92rem;
+    color: var(--app-muted);
+    margin-bottom: 1.35rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+.app-hero-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: -0.35rem 0 1.25rem 0;
+}
+.app-hero-pills span {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--app-brand);
+    background: #ffffff;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+}
+
+/* --------------------------------------------------------------------------
+   Eval 页：仪表板感指标卡
+   -------------------------------------------------------------------------- */
+.eval-dashboard-head {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--app-muted);
+    margin: 0 0 0.5rem 0;
+}
+[data-testid="stMetric"] {
+    background: #ffffff;
+    padding: 1rem 1.1rem;
+    border-radius: var(--app-radius-md);
+    border: 1px solid var(--app-border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+[data-testid="stMetric"] label {
+    color: var(--app-brand) !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+}
+[data-testid="stMetric"] [data-testid="stMetricValue"] {
+    color: var(--app-ink) !important;
+    font-weight: 700 !important;
+}
+
+/* Eval 筛选列：与主内容区隔 */
+[data-testid="stAppViewContainer"] .main [data-testid="stVerticalBlock"] > div [data-testid="stCaption"] {
+    color: var(--app-muted);
+}
+
+/* 语意色：成功 #22C55E、警告 #EF4444（Streamlit 内建元件会用 config 的 greenColor/redColor） */
+.stSuccess, [data-testid="stAlert"] [data-baseweb="notification"][kind="positive"] {
+    border-left-color: #22C55E !important;
+}
+.stError, [data-testid="stAlert"] [data-baseweb="notification"][kind="negative"] {
+    border-left-color: #EF4444 !important;
+}
+.stWarning {
+    border-left-color: #EAB308 !important;
+}

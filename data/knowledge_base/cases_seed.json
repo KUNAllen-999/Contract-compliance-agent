@@ -1,0 +1,22 @@
+[
+  {
+    "case_number": "112年度台上字第123号",
+    "court_name": "最高法院",
+    "judgment_date": "2024-01-18",
+    "case_type": "契约责任",
+    "summary": "本件涉及契约解除及损害赔偿责任范围认定。",
+    "full_text": "法院认为，当事人间契约关系成立后，一方未依约履行主要义务，致他方交易目的难以达成者，得主张解除契约并请求损害赔偿。",
+    "source_url": "https://example.test/cases/supreme-123",
+    "fetched_at": "2026-04-15T10:00:00"
+  },
+  {
+    "case_number": "113年度上易字第45号",
+    "court_name": "台湾高等法院",
+    "judgment_date": "2024-06-20",
+    "case_type": "保密义务",
+    "summary": "本件涉及保密条款违反后的损害赔偿与举证责任。",
+    "full_text": "法院认为，保密条款若约定明确，且可证明资讯外泄与损害间具相当因果关系，得依约请求赔偿。",
+    "source_url": "https://example.test/cases/highcourt-45",
+    "fetched_at": "2026-04-15T10:00:00"
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "law_id": "民法::第184条",
+    "law_name": "民法",
+    "article_no": "第184条",
+    "article_text": "因故意或过失，不法侵害他人之权利者，负损害赔偿责任。",
+    "effective_status": "active",
+    "amended_at": "2024-01-01",
+    "source_url": "https://example.test/laws/civil-184",
+    "source_name": "local_laws_seed",
+    "fetched_at": "2026-04-15T10:00:00",
+    "content_hash": "4895482c5398c333c37b6632d50c96fbe56d7c6d545aa9be71fb525518424f1c"
+  },
+  {
+    "law_id": "民法::第227条",
+    "law_name": "民法",
+    "article_no": "第227条",
+    "article_text": "因可归责于债务人之事由，致为不完全给付者，债权人得请求损害赔偿。",
+    "effective_status": "active",
+    "amended_at": "2024-01-01",
+    "source_url": "https://example.test/laws/civil-227",
+    "source_name": "local_laws_seed",
+    "fetched_at": "2026-04-15T10:00:00",
+    "content_hash": "48f5023b0e564571f58b90580193efe21abc0f7fa76a10f0b09632a4dcc4f171"
+  },
+  {
+    "law_id": "个人资料保护法::第20条",
+    "law_name": "个人资料保护法",
+    "article_no": "第20条",
+    "article_text": "非公务机关对个人资料之利用，应于特定目的必要范围内为之。",
+    "effective_status": "active",
+    "amended_at": "2024-01-01",
+    "source_url": "https://example.test/laws/pdpa-20",
+    "source_name": "local_laws_seed",
+    "fetched_at": "2026-04-15T10:00:00",
+    "content_hash": "069aca3d29140ac18bc900a73b66471147c84e717db53fe66f8beb5025032da3"
+  }
+]

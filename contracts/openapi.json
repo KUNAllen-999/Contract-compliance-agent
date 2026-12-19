@@ -1,0 +1,1536 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "agent-demo API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Post Chat",
+        "description": "送出一则使用者讯息并取得回答（与 Streamlit 主流程相同之 `answer_with_rag_and_log`）。",
+        "operationId": "post_chat_api_v1_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/stream": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Post Chat Stream",
+        "description": "SSE streaming chat endpoint — 与 /chat 相同逻辑但透过 SSE 逐步回传。",
+        "operationId": "post_chat_stream_api_v1_chat_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/services": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Services Status",
+        "operationId": "get_services_status_api_v1_admin_services_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicesStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/services/restart": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Post Restart Services",
+        "operationId": "post_restart_services_api_v1_admin_services_restart_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicesRestartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicesRestartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/ollama/models": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Ollama Models",
+        "operationId": "get_ollama_models_api_v1_admin_ollama_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OllamaModelsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/docker/containers": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Docker Containers",
+        "operationId": "get_docker_containers_api_v1_admin_docker_containers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerContainersResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ingest/upload": {
+      "post": {
+        "tags": [
+          "ingest"
+        ],
+        "summary": "Post Ingest Upload",
+        "operationId": "post_ingest_upload_api_v1_ingest_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_post_ingest_upload_api_v1_ingest_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sources": {
+      "get": {
+        "tags": [
+          "ingest"
+        ],
+        "summary": "Get Sources",
+        "operationId": "get_sources_api_v1_sources_get",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ingest"
+        ],
+        "summary": "Delete Source",
+        "description": "从知识库（BM25 语料 + Pinecone + 来源注册表）删除指定来源的所有向量。",
+        "operationId": "delete_source_api_v1_sources_delete",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "完整 source 路径（如 uploaded/<chat_id>/<filename>）",
+              "title": "Source"
+            },
+            "description": "完整 source 路径（如 uploaded/<chat_id>/<filename>）"
+          },
+          {
+            "name": "chat_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "对话 ID（选填）",
+              "title": "Chat Id"
+            },
+            "description": "对话 ID（选填）"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Source Api V1 Sources Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sources/download": {
+      "get": {
+        "tags": [
+          "ingest"
+        ],
+        "summary": "Download Source",
+        "description": "下载原始上传档案。",
+        "operationId": "download_source_api_v1_sources_download_get",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "完整 source 路径（如 uploaded/<chat_id>/<filename>）",
+              "title": "Source"
+            },
+            "description": "完整 source 路径（如 uploaded/<chat_id>/<filename>）"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sources/preview": {
+      "get": {
+        "tags": [
+          "ingest"
+        ],
+        "summary": "Get Source Preview",
+        "operationId": "get_source_preview_api_v1_sources_preview_get",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Exact source id, such as uploaded/<chat_id>/<filename>",
+              "title": "Source"
+            },
+            "description": "Exact source id, such as uploaded/<chat_id>/<filename>"
+          },
+          {
+            "name": "chat_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional conversation scope",
+              "title": "Chat Id"
+            },
+            "description": "Optional conversation scope"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcePreviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/eval/config": {
+      "get": {
+        "tags": [
+          "eval"
+        ],
+        "summary": "Get Eval Config",
+        "description": "是否启用 EVAL 写入（与 eval_log.is_enabled() 一致）。",
+        "operationId": "get_eval_config_api_v1_eval_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalConfigResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/eval/runs": {
+      "get": {
+        "tags": [
+          "eval"
+        ],
+        "summary": "Get Eval Runs",
+        "description": "线上运行记录（eval_runs.jsonl），新到旧最多 limit 笔。",
+        "operationId": "get_eval_runs_api_v1_eval_runs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 500,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalRunsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/eval/batch/runs": {
+      "get": {
+        "tags": [
+          "eval"
+        ],
+        "summary": "List Eval Batch Runs",
+        "description": "列出 eval/runs 下各批次 run id。",
+        "operationId": "list_eval_batch_runs_api_v1_eval_batch_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalBatchListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/eval/batch/{run_id}": {
+      "get": {
+        "tags": [
+          "eval"
+        ],
+        "summary": "Get Eval Batch Detail",
+        "description": "单一批次：metrics + 逐题 results。",
+        "operationId": "get_eval_batch_detail_api_v1_eval_batch__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalBatchDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/info": {
+      "get": {
+        "tags": [
+          "stub"
+        ],
+        "summary": "Stub Info",
+        "description": "最小可运行范例：后续可改为真实 chat／ingest 端点。",
+        "operationId": "stub_info_api_v1_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StubInfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_post_ingest_upload_api_v1_ingest_upload_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "One or more .txt / .md / .pdf / .docx files"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id",
+            "description": "Conversation id for metadata scoping"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_post_ingest_upload_api_v1_ingest_upload_post"
+      },
+      "ChatMessage": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ChatMessage"
+      },
+      "ChatRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Message",
+            "description": "本轮使用者问题（或一键审阅预设句）"
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "default": 5
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "strict": {
+            "type": "boolean",
+            "title": "Strict",
+            "description": "True 时等同侧栏「严格只根据知识库回答」；False 时走完整路由",
+            "default": false
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          },
+          "rag_scope_chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rag Scope Chat Id",
+            "description": "若设定，检索仅限该对话上传之 chunks（对齐「只搜寻此对话上传的档案」）"
+          },
+          "active_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Source",
+            "description": "使用者目前正在预览的文件 source 路径；合约审阅时只分析此文件"
+          },
+          "original_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Question"
+          },
+          "clarification_reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification Reply"
+          },
+          "chart_confirmation_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chart Confirmation Question"
+          },
+          "chart_confirmation_reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chart Confirmation Reply"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ChatRequest",
+        "description": "对齐 `streamlit_app` 呼叫 `answer_with_rag_and_log` 时所带参数。"
+      },
+      "ChatResponse": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/ChunkItem"
+            },
+            "type": "array",
+            "title": "Chunks"
+          },
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name"
+          },
+          "extra": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra",
+            "description": "Tool-specific metadata. 合约审阅路径会带 `risk_cards: list[RiskCard]`；其他 tool 可能带 `asked_chart_confirmation` / `chart_query` 等栏位。"
+          },
+          "latency_sec": {
+            "type": "number",
+            "title": "Latency Sec",
+            "description": "本次呼叫耗时（秒），供观测用"
+          },
+          "next_original_question_for_clarification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Original Question For Clarification",
+            "description": "当 tool_name 为 ask_web_vs_rag 时，下一轮请带入 original_question"
+          },
+          "next_chart_confirmation_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Chart Confirmation Question",
+            "description": "当本轮询问是否产图时，下一轮请带入 chart_confirmation_question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "sources",
+          "chunks",
+          "tool_name",
+          "latency_sec"
+        ],
+        "title": "ChatResponse"
+      },
+      "ChunkItem": {
+        "properties": {
+          "tag": {
+            "type": "string",
+            "title": "Tag",
+            "default": ""
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "ChunkItem",
+        "description": "检索片段；与 rag 流程 `chunks` 一致，允许额外栏位。"
+      },
+      "DockerContainerInfo": {
+        "properties": {
+          "container_id": {
+            "type": "string",
+            "title": "Container Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "container_id",
+          "name",
+          "image",
+          "status",
+          "state"
+        ],
+        "title": "DockerContainerInfo"
+      },
+      "DockerContainersResponse": {
+        "properties": {
+          "engine_available": {
+            "type": "boolean",
+            "title": "Engine Available"
+          },
+          "containers": {
+            "items": {
+              "$ref": "#/components/schemas/DockerContainerInfo"
+            },
+            "type": "array",
+            "title": "Containers"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine_available"
+        ],
+        "title": "DockerContainersResponse"
+      },
+      "EvalBatchDetailResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metrics"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Results",
+            "description": "run_*_results.jsonl 每行一笔原始 JSON"
+          },
+          "dropped_rows": {
+            "type": "integer",
+            "title": "Dropped Rows",
+            "description": "读取时因 JSON 解析失败或非 dict 被丢弃的列数（仅供观察）。",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id"
+        ],
+        "title": "EvalBatchDetailResponse",
+        "description": "GET /api/v1/eval/batch/{run_id}"
+      },
+      "EvalBatchListResponse": {
+        "properties": {
+          "run_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Run Ids"
+          },
+          "runs_dir": {
+            "type": "string",
+            "title": "Runs Dir",
+            "description": "解析后之批次结果目录（供除错／说明）"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs_dir"
+        ],
+        "title": "EvalBatchListResponse",
+        "description": "GET /api/v1/eval/batch/runs"
+      },
+      "EvalConfigResponse": {
+        "properties": {
+          "eval_log_enabled": {
+            "type": "boolean",
+            "title": "Eval Log Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eval_log_enabled"
+        ],
+        "title": "EvalConfigResponse",
+        "description": "GET /api/v1/eval/config"
+      },
+      "EvalRunEntry": {
+        "properties": {
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "default": ""
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer",
+            "default": ""
+          },
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name",
+            "default": ""
+          },
+          "latency_sec": {
+            "type": "number",
+            "title": "Latency Sec",
+            "default": 0.0
+          },
+          "top_k": {
+            "type": "integer",
+            "title": "Top K",
+            "default": 0
+          },
+          "source_count": {
+            "type": "integer",
+            "title": "Source Count",
+            "default": 0
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          }
+        },
+        "type": "object",
+        "title": "EvalRunEntry",
+        "description": "单笔线上运行记录（eval_runs.jsonl 一行）。"
+      },
+      "EvalRunsResponse": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EvalRunEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "eval_log_enabled": {
+            "type": "boolean",
+            "title": "Eval Log Enabled",
+            "description": "是否启用写入 EVAL_LOG（与 eval_log.is_enabled() 一致）；不影响读取既有档案。"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "本次载入笔数上限",
+            "default": 500
+          },
+          "dropped_rows": {
+            "type": "integer",
+            "title": "Dropped Rows",
+            "description": "读取时因 JSON 解析失败或结构不合法而被丢弃的列数（仅供前端/运维观察）。",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "eval_log_enabled"
+        ],
+        "title": "EvalRunsResponse",
+        "description": "GET /api/v1/eval/runs — 与 eval_log.load_runs(limit) 一致（新到旧）。"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "ok",
+            "examples": [
+              "ok",
+              "degraded"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "title": "Service",
+            "default": "agent-demo-api"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "1.0.0"
+          },
+          "deps": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Deps"
+          }
+        },
+        "type": "object",
+        "title": "HealthResponse"
+      },
+      "IngestUploadResponse": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "const": "sync",
+            "title": "Mode",
+            "default": "sync"
+          },
+          "chunks_ingested": {
+            "type": "integer",
+            "title": "Chunks Ingested",
+            "description": "Number of chunks ingested into Pinecone"
+          },
+          "sources_updated": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEntry"
+            },
+            "type": "array",
+            "title": "Sources Updated"
+          },
+          "skipped_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunks_ingested"
+        ],
+        "title": "IngestUploadResponse"
+      },
+      "OllamaModelInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "modified": {
+            "type": "string",
+            "title": "Modified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "model_id",
+          "size",
+          "modified"
+        ],
+        "title": "OllamaModelInfo"
+      },
+      "OllamaModelsResponse": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/OllamaModelInfo"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "title": "OllamaModelsResponse"
+      },
+      "ServiceStatus": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "active_state": {
+            "type": "string",
+            "title": "Active State",
+            "default": "unknown"
+          },
+          "sub_state": {
+            "type": "string",
+            "title": "Sub State",
+            "default": "unknown"
+          },
+          "unit_file_state": {
+            "type": "string",
+            "title": "Unit File State",
+            "default": "unknown"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ServiceStatus"
+      },
+      "ServicesRestartRequest": {
+        "properties": {
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Services",
+            "description": "Service names to restart. Empty means default restart set."
+          }
+        },
+        "type": "object",
+        "title": "ServicesRestartRequest"
+      },
+      "ServicesRestartResponse": {
+        "properties": {
+          "requested_services": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Requested Services"
+          },
+          "restarted_services": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Restarted Services"
+          },
+          "failed_services": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed Services"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceStatus"
+            },
+            "type": "array",
+            "title": "Services"
+          }
+        },
+        "type": "object",
+        "title": "ServicesRestartResponse"
+      },
+      "ServicesStatusResponse": {
+        "properties": {
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceStatus"
+            },
+            "type": "array",
+            "title": "Services"
+          }
+        },
+        "type": "object",
+        "title": "ServicesStatusResponse"
+      },
+      "SourceEntry": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "title": "Chunk Count"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "chunk_count"
+        ],
+        "title": "SourceEntry"
+      },
+      "SourcePreviewResponse": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "title": "Chunk Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "title",
+          "content"
+        ],
+        "title": "SourcePreviewResponse"
+      },
+      "SourcesListResponse": {
+        "properties": {
+          "entries": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "title": "SourcesListResponse"
+      },
+      "StubInfoResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "stub"
+          },
+          "api_version": {
+            "type": "string",
+            "title": "Api Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api_version"
+        ],
+        "title": "StubInfoResponse",
+        "description": "最小范例端点：确认路由与设定载入。"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
